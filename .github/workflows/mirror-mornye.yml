@@ -19,10 +19,22 @@ jobs:
           VER=${TAG#v}
           URL=$(echo "$REL" | jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
           if [ -z "$URL" ] || [ "$URL" == "null" ]; then exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            gh release delete "$TAG" --yes --cleanup-tag || true
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
           mkdir -p w && curl -L -o w/a.ipa "$URL"
           unzip -q w/a.ipa -d w/e
-          rm -rf w/e/Payload/*.app/Extensions w/e/Payload/*.app/PlugIns
+          APP_DIR="w/e/Payload/Mornye.app"
+          mkdir -p "$APP_DIR/PlugIns"
+          if [ -d "$APP_DIR/Extensions" ]; then
+            shopt -s dotglob nullglob
+            extensions=("$APP_DIR/Extensions"/*)
+            if ((${#extensions[@]} > 0)); then
+              mv "${extensions[@]}" "$APP_DIR/PlugIns/"
+            fi
+            rmdir "$APP_DIR/Extensions"
+          fi
           cd w/e && zip -qr ../Mornye-Clean.ipa Payload && cd ../..
           SZ=$(stat -c%s w/Mornye-Clean.ipa)
           DT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
