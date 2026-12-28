@@ -1,0 +1,35 @@
+name: Auto Mirror Mornye
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Mirror
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REL=$(curl -s https://api.github.com/repos/mornyeapp/Mornye/releases/latest)
+          TAG=$(echo "$REL" | jq -r '.tag_name')
+          VER=${TAG#v}
+          URL=$(echo "$REL" | jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
+          if [ -z "$URL" ] || [ "$URL" == "null" ]; then exit 0; fi
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          mkdir -p w && curl -L -o w/a.ipa "$URL"
+          unzip -q w/a.ipa -d w/e
+          rm -rf w/e/Payload/*.app/Extensions w/e/Payload/*.app/PlugIns
+          cd w/e && zip -qr ../Mornye-Clean.ipa Payload && cd ../..
+          SZ=$(stat -c%s w/Mornye-Clean.ipa)
+          DT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          CU="https://github.com/${{ github.repository }}/releases/download/${TAG}/Mornye-Clean.ipa"
+          gh release create "$TAG" w/Mornye-Clean.ipa --title "Mornye $TAG" --notes "Clean IPA"
+          curl -s https://raw.githubusercontent.com/mornyeapp/Mornye/refs/heads/main/apps.json -o apps.json
+          jq --arg v "$VER" --arg d "$DT" --arg u "$CU" --argjson s "$SZ" '.apps[0].versions[0].version = $v | .apps[0].versions[0].date = $d | .apps[0].versions[0].downloadURL = $u | .apps[0].versions[0].size = $s | .apps[0].version = $v | .apps[0].versionDate = $d | .apps[0].downloadURL = $u | .apps[0].size = $s' apps.json > t.json && mv t.json apps.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps.json && git commit -m "Update $TAG" && git push
