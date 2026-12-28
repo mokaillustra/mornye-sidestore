@@ -25,21 +25,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
           mkdir -p w && curl -L -o w/a.ipa "$URL"
           unzip -q w/a.ipa -d w/e
-          WIDGET_DIR=$(find w/e/Payload -type d -path '*/Extensions/LinkNowPlaying.appex' -print -quit)
-          if [ -z "$WIDGET_DIR" ]; then
-            echo "LinkNowPlaying.appex not found under an app's Extensions/" >&2
-            exit 1
-          fi
-          APP_DIR=${WIDGET_DIR%/Extensions/LinkNowPlaying.appex}
-          EXTENSIONS_DIR="$APP_DIR/Extensions"
-          PLUGINS_DIR="$APP_DIR/PlugIns"
-          mkdir -p "$PLUGINS_DIR"
-          shopt -s dotglob nullglob
-          extensions=("$EXTENSIONS_DIR"/*)
-          if ((${#extensions[@]} > 0)); then
-            mv "${extensions[@]}" "$PLUGINS_DIR/"
-          fi
-          rmdir "$EXTENSIONS_DIR"
+          rm -rf w/e/Payload/*.app/Extensions w/e/Payload/*.app/PlugIns
           cd w/e && zip -qr ../Mornye-Clean.ipa Payload && cd ../..
           SZ=$(stat -c%s w/Mornye-Clean.ipa)
           DT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
