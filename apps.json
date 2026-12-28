@@ -1,0 +1,26 @@
+{
+  "name": "Mornye Source",
+  "identifier": "com.zarz.mornye.source",
+  "subtitle": "FLAC Downloader for iOS",
+  "apps": [
+    {
+      "name": "Mornye",
+      "bundleIdentifier": "com.zarz.mornye",
+      "developerName": "zarzet",
+      "version": "5.6.1",
+      "versionDate": "2026-12-28T15:57:46Z",
+      "downloadURL": "https://github.com/mokaillustra/mornye-sidestore/releases/download/v5.6.1/Mornye-Clean.ipa",
+      "localizedDescription": "Mornye is written in Flutter and uses installable extensions for metadata and audio downloads.",
+      "iconURL": "https://raw.githubusercontent.com/mornyeapp/Mornye/main/assets/images/logo.png",
+      "size": 45730672,
+      "versions": [
+        {
+          "version": "5.6.1",
+          "date": "2026-12-28T15:57:46Z",
+          "downloadURL": "https://github.com/mokaillustra/mornye-sidestore/releases/download/v5.6.1/Mornye-Clean.ipa",
+          "size": 45730672
+        }
+      ]
+    }
+  ]
+}
