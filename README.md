@@ -1,6 +1,6 @@
 # Mornye SideStore Source
 
-This repository automatically mirrors the Mornye iOS app as a SideStore/AltStore source. The mirrored IPA has its `Extensions/` and `PlugIns/` folders removed to improve compatibility with free Apple ID sideloading and help address `IXErrorDomain Code=8: Mismatched bundle IDs`.
+This repository automatically mirrors the Mornye iOS app as a SideStore/AltStore source. During mirroring, `LinkNowPlaying.appex` and the other contents of the app's `Extensions/` folder are moved into `PlugIns/` so SideStore can sign and install the widget. This is intended to improve compatibility with free Apple ID sideloading and help address `IXErrorDomain Code=8: Mismatched bundle IDs`.
 
 ## Add this source to SideStore
 
@@ -14,7 +14,7 @@ In SideStore, open **Sources**, tap **+** or **Add Source**, paste the URL, and 
 
 ## Automatic updates
 
-GitHub Actions checks the official [mornyeapp/Mornye](https://github.com/mornyeapp/Mornye) repository every six hours for its latest release. When a new IPA is available, the workflow removes the app's `Extensions/` and `PlugIns/` directories, publishes the cleaned IPA as a release asset here, and updates `apps.json` with the new version and download details. The workflow can also be run manually from the Actions tab.
+GitHub Actions checks the official [mornyeapp/Mornye](https://github.com/mornyeapp/Mornye) repository every six hours for its latest release. When a new IPA is available, the workflow moves the contents of the app's `Extensions/` directory into `PlugIns/`, removes the now-empty `Extensions/` directory, publishes the updated IPA as a release asset here, and updates `apps.json` with the new version and download details. A manual run replaces the existing release for that version. The workflow can also be run from the Actions tab.
 
 ## Credits and disclaimer
 
