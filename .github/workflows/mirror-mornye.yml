@@ -14,7 +14,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          REL=$(curl -s https://api.github.com/repos/mornyeapp/Mornye/releases/latest)
+          REL=$(curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 https://api.github.com/repos/mornyeapp/Mornye/releases/latest)
           TAG=$(echo "$REL" | jq -r '.tag_name')
           VER=${TAG#v}
           URL=$(echo "$REL" | jq -r '.assets[] | select(.name | endswith(".ipa")) | .browser_download_url' | head -n 1)
@@ -44,9 +44,35 @@ jobs:
           SZ=$(stat -c%s w/Mornye-Clean.ipa)
           DT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           CU="https://github.com/${{ github.repository }}/releases/download/${TAG}/Mornye-Clean.ipa"
+          TEMPLATE_URL="https://raw.githubusercontent.com/mornyeapp/Mornye/refs/heads/main/apps.json"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 "$TEMPLATE_URL" -o source-apps.json
+          jq -e 'type == "object" and (.apps | type == "array" and length > 0) and (.apps[0] | type == "object")' source-apps.json >/dev/null
+          jq --arg v "$VER" --arg d "$DT" --arg u "$CU" --argjson s "$SZ" '
+            .apps[0].version = $v
+            | .apps[0].versionDate = $d
+            | .apps[0].downloadURL = $u
+            | .apps[0].size = $s
+            | .apps[0].versions = [{
+                "version": $v,
+                "date": $d,
+                "downloadURL": $u,
+                "size": $s
+              }]
+          ' source-apps.json > apps.json.tmp
+          jq empty apps.json.tmp
+          jq -e --arg v "$VER" --arg d "$DT" --arg u "$CU" --argjson s "$SZ" '
+            .apps[0].version == $v
+            and .apps[0].versionDate == $d
+            and .apps[0].downloadURL == $u
+            and .apps[0].size == $s
+            and .apps[0].versions[0].version == $v
+            and .apps[0].versions[0].date == $d
+            and .apps[0].versions[0].downloadURL == $u
+            and .apps[0].versions[0].size == $s
+          ' apps.json.tmp >/dev/null
           gh release create "$TAG" w/Mornye-Clean.ipa --title "Mornye $TAG" --notes "Clean IPA"
-          curl -s https://raw.githubusercontent.com/mornyeapp/Mornye/refs/heads/main/apps.json -o apps.json
-          jq --arg v "$VER" --arg d "$DT" --arg u "$CU" --argjson s "$SZ" '.apps[0].versions[0].version = $v | .apps[0].versions[0].date = $d | .apps[0].versions[0].downloadURL = $u | .apps[0].versions[0].size = $s | .apps[0].version = $v | .apps[0].versionDate = $d | .apps[0].downloadURL = $u | .apps[0].size = $s' apps.json > t.json && mv t.json apps.json
+          mv apps.json.tmp apps.json
+          jq empty apps.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add apps.json && git commit -m "Update $TAG" && git push
